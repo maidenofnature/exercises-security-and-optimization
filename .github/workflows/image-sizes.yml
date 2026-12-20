@@ -1,0 +1,50 @@
+name: Measure exercise images
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: ['.github/workflows/image-sizes.yml']
+permissions:
+  contents: read
+jobs:
+  compare:
+    runs-on: ubuntu-latest
+    timeout-minutes: 18
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+      - uses: actions/checkout@v5
+        with:
+          repository: maidenofnature/exercises-docker-basics
+          sparse-checkout: 1_15
+          path: demo
+          persist-credentials: false
+      - name: Record the image sizes and runtime users
+        shell: bash
+        run: |
+          set -euo pipefail
+          echo '| Exercise | Service | Size in bytes | User |' > "$GITHUB_STEP_SUMMARY"
+          echo '| --- | --- | ---: | --- |' >> "$GITHUB_STEP_SUMMARY"
+          measure() {
+            local tag="dwd-$1-$2:local"
+            docker build --quiet -t "$tag" -f "$3" "$4"
+            local bytes user
+            bytes=$(docker image inspect --format '{{.Size}}' "$tag")
+            user=$(docker image inspect --format '{{.Config.User}}' "$tag")
+            echo "| $1 | $2 | $bytes | ${user:-root} |" | tee -a "$GITHUB_STEP_SUMMARY"
+          }
+          for stage in 3_5 3_6 3_7 3_89; do
+            for component in frontend backend; do
+              measure "$stage" "$component" "$stage/Dockerfile.$component" .
+            done
+          done
+          cat > "$RUNNER_TEMP/Dockerfile.before" <<'BEFORE'
+          FROM python:3.12
+          WORKDIR /app
+          COPY . .
+          EXPOSE 8080
+          CMD ["python", "app.py"]
+          BEFORE
+          measure 3_10 before "$RUNNER_TEMP/Dockerfile.before" demo/1_15
+          measure 3_10 after demo/1_15/Dockerfile demo/1_15
