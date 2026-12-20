@@ -1,0 +1,16 @@
+name: Check build context exclusions
+on:
+  push:
+    paths: [".github/workflows/context-review.yml"]
+permissions: {}
+jobs:
+  context:
+    runs-on: ubuntu-latest
+    timeout-minutes: 6
+    steps:
+      - name: Compare sample image root entries with the build inputs
+        run: |
+          docker pull devopsdockeruh/dockerignore_exercise
+          docker run --name sample -d --network none --read-only --cap-drop ALL --entrypoint sleep devopsdockeruh/dockerignore_exercise 90
+          docker exec sample bash -c "pwd && ls -A1 /mydir"
+          docker rm -f sample
