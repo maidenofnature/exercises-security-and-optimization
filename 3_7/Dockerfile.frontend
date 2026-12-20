@@ -1,0 +1,9 @@
+FROM node:16-alpine
+WORKDIR /app
+ENV REACT_APP_BACKEND_URL=http://localhost:8080
+RUN --mount=type=bind,source=code/example-frontend,target=/source \
+    cp -R /source/. . && npm install && npm run build && npm install -g serve@14.2.4 && \
+    rm -rf src public node_modules /root/.npm
+USER node
+EXPOSE 5001
+CMD ["serve", "-s", "build", "-l", "5001"]

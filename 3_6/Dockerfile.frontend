@@ -1,0 +1,11 @@
+FROM ubuntu:22.04
+WORKDIR /app
+COPY --from=node:16-bullseye-slim /usr/local/ /usr/local/
+ENV REACT_APP_BACKEND_URL=http://localhost:8080
+RUN --mount=type=bind,source=code/example-frontend,target=/source \
+    apt-get update && apt-get install -y --no-install-recommends ca-certificates libstdc++6 && \
+    cp -R /source/. . && npm install && npm run build && npm install -g serve@14.2.4 && \
+    rm -rf src public node_modules /root/.npm /var/lib/apt/lists/*
+USER 10001:10001
+EXPOSE 5001
+CMD ["serve", "-s", "build", "-l", "5001"]
